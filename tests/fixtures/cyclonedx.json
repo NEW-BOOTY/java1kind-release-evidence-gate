@@ -1,0 +1,1 @@
+{"bomFormat":"CycloneDX","components":[{"licenses":[{"license":{"id":"MIT"}}],"name":"alpha","type":"library","version":"1.0.0"},{"licenses":[{"expression":"Apache-2.0"}],"name":"beta","type":"library","version":"2.0.0"}],"specVersion":"1.5","version":1}

@@ -1,0 +1,88 @@
+# Copyright © 2026 Devin B. Royal. All Rights Reserved.
+name: JAVA1KIND Release Evidence Gate
+description: >-
+  Deterministic SHA-256 artifact manifest, SBOM validation, licence policy,
+  and hash-chained release evidence. No account, token, or network access.
+author: JAVA1KIND
+branding:
+  icon: shield
+  color: yellow
+inputs:
+  paths:
+    description: Newline or comma separated file globs to include in the manifest.
+    required: true
+  sbom-path:
+    description: Path to a CycloneDX or SPDX JSON SBOM to validate.
+    required: false
+    default: ""
+  require-sbom:
+    description: Fail when no SBOM is supplied.
+    required: false
+    default: "false"
+  license-allowlist:
+    description: Newline or comma separated licence IDs allowed in the SBOM.
+    required: false
+    default: ""
+  fail-on-license-violation:
+    description: Fail the job when an SBOM licence is outside the allowlist.
+    required: false
+    default: "true"
+  expected-manifest:
+    description: Path to an expected manifest JSON for tamper checking.
+    required: false
+    default: ""
+  evidence-output:
+    description: Where to write the evidence bundle JSON.
+    required: false
+    default: release-evidence.json
+  previous-evidence-hash:
+    description: Evidence SHA-256 from a previous release, to hash-chain bundles.
+    required: false
+    default: ""
+outputs:
+  result:
+    description: pass or fail.
+    value: ${{ steps.gate.outputs.result }}
+  file-count:
+    description: Number of files in the manifest.
+    value: ${{ steps.gate.outputs.file-count }}
+  manifest-sha256:
+    description: SHA-256 of the canonical manifest.
+    value: ${{ steps.gate.outputs.manifest-sha256 }}
+  evidence-sha256:
+    description: SHA-256 of the evidence bundle core.
+    value: ${{ steps.gate.outputs.evidence-sha256 }}
+  evidence-path:
+    description: Path of the written evidence bundle.
+    value: ${{ steps.gate.outputs.evidence-path }}
+  sbom-component-count:
+    description: Number of SBOM components/packages.
+    value: ${{ steps.gate.outputs.sbom-component-count }}
+runs:
+  using: composite
+  steps:
+    - id: gate
+      shell: bash
+      env:
+        INPUT_PATHS: ${{ inputs.paths }}
+        INPUT_SBOM_PATH: ${{ inputs.sbom-path }}
+        INPUT_REQUIRE_SBOM: ${{ inputs.require-sbom }}
+        INPUT_LICENSE_ALLOWLIST: ${{ inputs.license-allowlist }}
+        INPUT_FAIL_ON_LICENSE: ${{ inputs.fail-on-license-violation }}
+        INPUT_EXPECTED_MANIFEST: ${{ inputs.expected-manifest }}
+        INPUT_EVIDENCE_OUTPUT: ${{ inputs.evidence-output }}
+        INPUT_PREVIOUS_HASH: ${{ inputs.previous-evidence-hash }}
+      run: |
+        args=(
+          --workspace "$GITHUB_WORKSPACE"
+          --paths "$INPUT_PATHS"
+          --sbom-path "$INPUT_SBOM_PATH"
+          --license-allowlist "$INPUT_LICENSE_ALLOWLIST"
+          --expected-manifest "$INPUT_EXPECTED_MANIFEST"
+          --evidence-output "$INPUT_EVIDENCE_OUTPUT"
+          --previous-evidence-hash "$INPUT_PREVIOUS_HASH"
+        )
+        if [ "$INPUT_REQUIRE_SBOM" = "true" ]; then args+=(--require-sbom); fi
+        if [ "$INPUT_FAIL_ON_LICENSE" = "true" ]; then args+=(--fail-on-license-violation); fi
+        python3 "$GITHUB_ACTION_PATH/src/gate.py" "${args[@]}"
+# Copyright © 2026 Devin B. Royal. All Rights Reserved.

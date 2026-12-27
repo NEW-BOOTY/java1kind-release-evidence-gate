@@ -1,0 +1,33 @@
+# Copyright © 2026 Devin B. Royal. All Rights Reserved.
+# Example consumer workflow. Replace <publisher> at Marketplace publication.
+name: Release evidence
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build artifacts
+        run: ./build.sh
+      - name: Generate SBOM (example tool; bring your own)
+        run: echo "generate sbom.cdx.json with Syft or your SBOM tool"
+      - uses: <publisher>/java1kind-release-evidence-gate@v1
+        id: gate
+        with:
+          paths: |
+            dist/**
+          sbom-path: sbom.cdx.json
+          require-sbom: "true"
+          license-allowlist: |
+            MIT
+            Apache-2.0
+            BSD-3-Clause
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-evidence
+          path: ${{ steps.gate.outputs.evidence-path }}
+# Copyright © 2026 Devin B. Royal. All Rights Reserved.
